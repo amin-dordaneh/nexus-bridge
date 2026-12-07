@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NexusBridge — Remote Control Center</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="logo-dot"></div>
+          <div>
+            <h1>NexusBridge</h1>
+            <span class="subtitle">Zero-LAN QUIC P2P + Offline LAN</span>
+          </div>
+        </div>
+
+        <section class="card">
+          <h2>This Windows Node</h2>
+          <label class="field-label">UI Endpoint ID</label>
+          <div class="copy-row">
+            <div class="mono-box" id="local-endpoint-id">Loading...</div>
+            <button id="copy-ui-id-btn" class="secondary">Copy</button>
+          </div>
+          <label class="field-label">Windows Service Endpoint ID</label>
+          <div class="copy-row">
+            <div class="mono-box" id="service-endpoint-id">Checking...</div>
+            <button id="copy-svc-id-btn" class="secondary">Copy</button>
+          </div>
+          <label class="field-label">Service Pairing Code</label>
+          <div class="copy-row">
+            <div class="mono-box" id="service-pairing-code">Checking...</div>
+            <button id="copy-svc-code-btn" class="secondary">Copy</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Connect to Device (PC or Android)</h2>
+          <input id="remote-id-input" type="text" placeholder="Remote Endpoint ID" />
+          <input id="pairing-code-input" type="text" placeholder="6-digit Pairing Code (first time)" />
+          <div class="btn-row">
+            <button id="connect-btn" class="primary">Connect</button>
+            <button id="disconnect-btn" class="danger" disabled>Disconnect</button>
+          </div>
+          <div id="conn-status" class="status-pill">Disconnected</div>
+        </section>
+
+        <section class="card">
+          <h2>Nearby on LAN</h2>
+          <div id="lan-peers-list" class="lan-list">
+            <span class="muted">Scanning local network (UDP 41729)...</span>
+          </div>
+        </section>
+
+        <section class="card" id="android-controls-card">
+          <h2>Android Controls</h2>
+          <div class="btn-grid">
+            <button id="wake-unlock-btn" disabled>Wake &amp; Unlock</button>
+            <button id="auto-share-btn" class="primary" disabled>Auto-Start Share</button>
+            <button id="btn-back" disabled>Back</button>
+            <button id="btn-home" disabled>Home</button>
+            <button id="btn-recents" disabled>Recents</button>
+            <button id="btn-notifs" disabled>Notifications</button>
+            <button id="btn-power" disabled>Power Menu</button>
+          </div>
+          <div id="remote-share-status" class="muted">Remote Share: Unknown</div>
+        </section>
+
+        <section class="card hidden" id="windows-controls-card">
+          <h2>Windows Controls</h2>
+          <div class="btn-grid">
+            <button id="win-sas-btn" disabled>Ctrl+Alt+Del (SAS)</button>
+            <button id="win-fullscreen-btn">Fullscreen</button>
+          </div>
+          <span class="muted">Mouse, scroll, and keyboard input forwarded directly to remote Windows.</span>
+        </section>
+
+        <section class="card">
+          <h2>Clipboard &amp; Files</h2>
+          <div class="btn-row">
+            <input id="clip-input" type="text" placeholder="Send clipboard text..." />
+            <button id="send-clip-btn" disabled>Sync</button>
+          </div>
+          <div id="clip-log" class="muted">No clipboard events yet.</div>
+          <div class="btn-row" style="margin-top: 8px;">
+            <input id="file-path-input" type="text" placeholder="C:\path\to\file" />
+            <button id="browse-file-btn" class="secondary">Browse</button>
+            <button id="send-file-btn" disabled>Send</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Private Relay (Optional)</h2>
+          <div class="btn-row">
+            <input id="relay-url-input" type="text" placeholder="https://relay.yourdomain.com (blank=default)" />
+            <button id="save-relay-btn" class="secondary">Save</button>
+          </div>
+        </section>
+      </aside>
+
+      <main class="viewport" id="viewport-main">
+        <div class="viewport-header">
+          <span id="stream-meta">Waiting for remote video stream...</span>
+          <div class="header-badges">
+            <select id="quality-select" style="background:#090d14;color:#e6edf7;border:1px solid #233044;border-radius:6px;padding:4px 8px;font-size:12px;">
+              <option value="Auto">Quality: Auto</option>
+              <option value="UltraLan">Ultra / LAN (1080p60)</option>
+              <option value="Balanced">Balanced (720p35)</option>
+              <option value="LowBandwidth">Fast / Low-BW (540p24)</option>
+            </select>
+            <span id="path-badge" class="badge">Path: Idle</span>
+            <span id="lock-badge" class="badge">Lock: Unknown</span>
+            <button id="hdr-fullscreen-btn" class="secondary">Fullscreen</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="remote-screen" width="1280" height="720" tabindex="0"></canvas>
+        </div>
+      </main>
+    </div>
+
+    <!-- Remote Android Unlock Modal -->
+    <div id="unlock-modal" class="modal hidden">
+      <div class="modal-card">
+        <h3>Unlock Remote Android</h3>
+        <p id="unlock-hint" class="muted">Device is locked. Choose unlock method:</p>
+        <div class="tabs">
+          <button class="tab active" data-tab="pin">PIN</button>
+          <button class="tab" data-tab="password">Password</button>
+          <button class="tab" data-tab="pattern">3x3 Pattern</button>
+          <button class="tab" data-tab="swipe">Swipe</button>
+        </div>
+
+        <div id="tab-pin" class="tab-panel">
+          <input id="unlock-pin-input" type="password" inputmode="numeric" placeholder="Enter numeric PIN" />
+        </div>
+        <div id="tab-password" class="tab-panel hidden">
+          <input id="unlock-password-input" type="password" placeholder="Enter device password" />
+        </div>
+        <div id="tab-pattern" class="tab-panel hidden">
+          <canvas id="pattern-canvas" width="240" height="240"></canvas>
+          <div id="pattern-seq" class="muted">Draw 3x3 pattern (4-9 dots)</div>
+          <button id="pattern-clear-btn" class="secondary">Clear Pattern</button>
+        </div>
+        <div id="tab-swipe" class="tab-panel hidden">
+          <p class="muted">Dispatches an upward swipe gesture to dismiss the lock screen.</p>
+        </div>
+
+        <div id="unlock-status" class="muted" style="margin-top: 8px;"></div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#e6edf7;cursor:pointer;">
+          <input id="auto-share-after-unlock" type="checkbox" checked style="width:auto;" />
+          Auto-start Screen Share after unlock
+        </label>
+        <div class="btn-row" style="margin-top: 12px;">
+          <button id="unlock-submit-btn" class="primary">Send Unlock</button>
+          <button id="unlock-close-btn" class="secondary">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

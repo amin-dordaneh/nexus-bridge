@@ -1,0 +1,16 @@
+services:
+  iroh-relay:
+    image: n0computer/iroh-relay:latest
+    container_name: nexus-iroh-relay
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "3478:3478/udp" # STUN / QUIC discovery
+    environment:
+      - RUST_LOG=info
+    volumes:
+      - relay-data:/data
+
+volumes:
+  relay-data:

@@ -1,0 +1,15 @@
+target/
+dist/
+*.jks
+*.keystore
+keystore.properties
+apps/win-ui/node_modules/
+apps/win-ui/dist/
+apps/win-ui/src-tauri/target/
+apps/android/.gradle/
+apps/android/app/build/
+apps/android/local.properties
+*.log
+trusted_peers.json
+identity.key
+pairing_info.json

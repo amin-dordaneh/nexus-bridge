@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/protocol",
+    "crates/transport",
+    "crates/android-ffi",
+    "apps/win-service",
+    "apps/win-worker",
+]
+exclude = [
+    "apps/win-ui/src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+postcard = { version = "1.1", features = ["alloc"] }
+tokio = { version = "1.43", features = ["full"] }
+anyhow = "1.0"
+thiserror = "2.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+bytes = "1.9"
+sha2 = "0.10"
+hex = "0.4"
+rand = "0.8"
+zeroize = { version = "1.8", features = ["derive"] }
+iroh = "1.6"
+uniffi = "0.33"
+windows = "0.58"
+windows-service = "0.8"
